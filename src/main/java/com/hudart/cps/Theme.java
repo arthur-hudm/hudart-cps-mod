@@ -3,7 +3,12 @@ package com.hudart.cps;
 import net.minecraft.util.ResourceLocation;
 
 public enum Theme {
-    SIMPLE("Simple", 0xFFFFFFFF, 0xC9000000, 0xC9FFFFFF, Lighting.RGB, false);
+    SIMPLE("Simple", 0xFFFFFFFF, 0xC9000000, 0xC9FFFFFF, Lighting.RGB, false),
+    ANIME("Anime", 0xFFFFA6DA, 0xD0301640, 0xE0FFC4E6, Lighting.THEME, true),
+    HALLOWEEN("Halloween", 0xFFFF8A1E, 0xD81A0A24, 0xE0FF9A3C, Lighting.THEME, true),
+    NEW_YEAR("New Year", 0xFFE8F6FF, 0xD0123054, 0xE0D8343F, Lighting.THEME, true),
+    MINECRAFT("Minecraft", 0xFFFFFF7A, 0xE86B4A2F, 0xE8A9D86E, Lighting.THEME, true),
+    STAR_WARS("Star Wars", 0xFFFFE81F, 0xD805070F, 0xE05BC8FF, Lighting.THEME, true);
 
     public final String label;
     public final int text;

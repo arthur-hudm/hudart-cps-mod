@@ -15,6 +15,7 @@ public class HudRenderer {
     private static final int WIDTH = 59;
     private static final int KEYS_HEIGHT = 39;
     private static final int GAP = 1;
+    private static final int ICON_WIDTH = 13;
     /** Theme sheets hold three layers side by side and are drawn at four pixels per HUD unit. */
     private static final int LAYER_WIDTH = 320;
     private static final int PIXELS_PER_UNIT = 4;
@@ -171,7 +172,9 @@ public class HudRenderer {
             int middle = x + key.width / 2;
             Gui.drawRect(middle - 6, y + 4, middle + 7, y + 5, text);
         } else {
-            drawLabel(label, x, y, key.width, key.height, text);
+            // Themes draw an icon at the left end of the counters.
+            int icon = theme.texture != null && (key == Key.FPS || key == Key.CPS) ? ICON_WIDTH : 0;
+            drawLabel(label, x + icon, y, key.width - icon, key.height, text);
         }
     }
 

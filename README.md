@@ -2,13 +2,14 @@
 
 Keystrokes, CPS and FPS HUD for Minecraft 1.8.9 (Forge, works with OptiFine).
 
-![Simple style](docs/simple.png)
+![Styles](docs/styles.png)
 
 ## Features
 
+- 6 styles: Simple, Anime, Halloween, New Year, Minecraft and Star Wars
 - WASD, LMB / RMB and space bar with a smooth press animation
 - CPS counter (left clicks during the last second) and FPS counter
-- Lighting modes: theme colors, your own color or RGB with adjustable speed
+- Lighting modes: theme colors, your own color or RGB with adjustable speed, remembered separately for every style
 - Text, background and pressed colors with opacity
 - Every block can be moved, scaled or turned off
 - Settings are saved automatically
@@ -38,8 +39,10 @@ gradlew setupDevWorkspace
 gradlew build
 ```
 
-The jar appears in `build/libs`.
+The jar appears in `build/libs`. Style textures are drawn by `tools/make_themes.py` (Python with Pillow).
 
 ## License
 
 [MIT](LICENSE)
+
+This is a fan project. It is not affiliated with Mojang, Microsoft, Lucasfilm or Disney.
