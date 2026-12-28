@@ -2,6 +2,7 @@ package com.hudart.cps.gui;
 
 import com.hudart.cps.Lighting;
 import com.hudart.cps.Settings;
+import com.hudart.cps.Theme;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Keyboard;
@@ -15,7 +16,7 @@ public class SettingsScreen extends GuiScreen {
 
     private static final int THEME = 0, LIGHTING = 1, TEXT = 2, BACKGROUND = 3, PRESSED = 4;
     private static final int KEYS = 5, MOUSE = 6, SPACE = 7, FPS = 8, CPS = 9, HUD = 10;
-    private static final int MOVE = 11, RESET = 12, DONE = 13;
+    private static final int MOVE = 11, RESET = 12, DONE = 13, PET = 14, ANIMATION = 15, GRAPHICS = 16;
 
     private final Settings settings;
     private int left;
@@ -35,7 +36,8 @@ public class SettingsScreen extends GuiScreen {
         half(THEME, 0, 0, "Style: " + settings.theme.label);
         half(LIGHTING, 0, 1, "Lighting: " + look.lighting.label);
         half(TEXT, 1, 0, "Text color").enabled = look.lighting == Lighting.CUSTOM;
-        half(BACKGROUND, 1, 1, "Background color").enabled = look.lighting != Lighting.THEME;
+        half(BACKGROUND, 1, 1, "Background color").enabled = look.lighting != Lighting.THEME
+                && settings.theme.kind != Theme.Kind.TEXT_ONLY;
         half(PRESSED, 2, 0, "Pressed color").enabled = look.lighting != Lighting.THEME;
         Slider speed = new Slider(left + 152, top + 2 * ROW, 148, Settings.MIN_SPEED, Settings.MAX_SPEED, 0.2F, settings.rgbSpeed) {
             @Override
@@ -72,14 +74,18 @@ public class SettingsScreen extends GuiScreen {
                 settings.fadeMillis = Math.round(value);
             }
         });
-        third(KEYS, 4, 0, "WASD", settings.showKeys);
-        third(MOUSE, 4, 1, "Mouse", settings.showMouse);
-        third(SPACE, 4, 2, "Space", settings.showSpace);
-        third(FPS, 5, 0, "FPS", settings.showFps);
-        third(CPS, 5, 1, "CPS", settings.showCps);
-        third(HUD, 5, 2, "HUD", settings.enabled);
-        half(MOVE, 6, 0, "Move blocks");
-        half(RESET, 6, 1, "Reset everything");
+        quarter(KEYS, 0, "WASD", settings.showKeys);
+        quarter(MOUSE, 1, "Mouse", settings.showMouse);
+        quarter(SPACE, 2, "Space", settings.showSpace);
+        quarter(PET, 3, "Pet", settings.showPet);
+        toggle(FPS, left, 5, 60, "FPS", settings.showFps);
+        toggle(CPS, left + 64, 5, 60, "CPS", settings.showCps);
+        toggle(HUD, left + 128, 5, 60, "HUD", settings.enabled);
+        toggle(ANIMATION, left + 192, 5, 108, "Animation", settings.animation);
+        buttonList.add(new GuiButton(GRAPHICS, left, top + 6 * ROW, 98, 20,
+                "Graphics: \u00a7e" + (settings.pixelArt ? "2D" : "HD")));
+        buttonList.add(new GuiButton(MOVE, left + 101, top + 6 * ROW, 98, 20, "Move blocks"));
+        buttonList.add(new GuiButton(RESET, left + 202, top + 6 * ROW, 98, 20, "Reset everything"));
         buttonList.add(new GuiButton(DONE, left, top + 7 * ROW, 300, 20, "Done"));
     }
 
@@ -89,8 +95,12 @@ public class SettingsScreen extends GuiScreen {
         return button;
     }
 
-    private void third(int id, int row, int column, String name, boolean on) {
-        buttonList.add(new GuiButton(id, left + column * 101, top + row * ROW, 98, 20,
+    private void quarter(int id, int column, String name, boolean on) {
+        toggle(id, left + column * 76, 4, 72, name, on);
+    }
+
+    private void toggle(int id, int x, int row, int buttonWidth, String name, boolean on) {
+        buttonList.add(new GuiButton(id, x, top + row * ROW, buttonWidth, 20,
                 name + ": " + (on ? "\u00a7aON" : "\u00a7cOFF")));
     }
 
@@ -99,8 +109,8 @@ public class SettingsScreen extends GuiScreen {
         final Settings.Look look = settings.look();
         switch (button.id) {
             case THEME:
-                settings.theme = settings.theme.next(isShiftKeyDown() ? -1 : 1);
-                break;
+                mc.displayGuiScreen(new StyleScreen(this, settings));
+                return;
             case LIGHTING:
                 look.lighting = look.lighting.next();
                 break;
@@ -136,6 +146,15 @@ public class SettingsScreen extends GuiScreen {
                 break;
             case SPACE:
                 settings.showSpace = !settings.showSpace;
+                break;
+            case PET:
+                settings.showPet = !settings.showPet;
+                break;
+            case GRAPHICS:
+                settings.pixelArt = !settings.pixelArt;
+                break;
+            case ANIMATION:
+                settings.animation = !settings.animation;
                 break;
             case FPS:
                 settings.showFps = !settings.showFps;

@@ -27,8 +27,11 @@ public final class Colors {
         if ((background >>> 24) < 0x60) {
             return fallback;
         }
-        int luma = (background >> 16 & 0xFF) * 299 + (background >> 8 & 0xFF) * 587 + (background & 0xFF) * 114;
-        return luma > 128_000 ? 0xFF000000 : 0xFFFFFFFF;
+        return isBright(background) ? 0xFF000000 : 0xFFFFFFFF;
+    }
+
+    public static boolean isBright(int color) {
+        return (color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114 > 128_000;
     }
 
     public static String toHex(int argb) {

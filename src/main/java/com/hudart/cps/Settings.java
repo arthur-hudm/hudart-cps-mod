@@ -48,6 +48,10 @@ public class Settings {
     public boolean showSpace;
     public boolean showFps;
     public boolean showCps;
+    public boolean showPet;
+    public boolean animation;
+    /** 2D pixel look instead of the smooth HD one. */
+    public boolean pixelArt;
     public float scale;
     public int fadeMillis;
     public float rgbSpeed;
@@ -65,13 +69,18 @@ public class Settings {
         return looks.get(theme);
     }
 
+    /** Whether the current style is drawn as pixel art right now. */
+    public boolean isPixelLook() {
+        return pixelArt && theme.kind == Theme.Kind.TWO_LOOKS;
+    }
+
     public Block[] blocks() {
         return new Block[]{keystrokes, fps, cps};
     }
 
     public void reset() {
         theme = Theme.SIMPLE;
-        enabled = showKeys = showMouse = showSpace = showFps = showCps = true;
+        enabled = showKeys = showMouse = showSpace = showFps = showCps = showPet = animation = pixelArt = true;
         scale = 2.0F;
         fadeMillis = 238;
         rgbSpeed = 2.0F;
@@ -95,6 +104,9 @@ public class Settings {
         showSpace = flag(load, hud, "showSpace", showSpace);
         showFps = flag(load, hud, "showFps", showFps);
         showCps = flag(load, hud, "showCps", showCps);
+        showPet = flag(load, hud, "showPet", showPet);
+        animation = flag(load, hud, "animation", animation);
+        pixelArt = flag(load, hud, "pixelArt", pixelArt);
         scale = number(load, hud, "scale", scale, MIN_SCALE, MAX_SCALE);
         fadeMillis = (int) number(load, hud, "fadeMillis", fadeMillis, 0, MAX_FADE);
         rgbSpeed = number(load, hud, "rgbSpeed", rgbSpeed, MIN_SPEED, MAX_SPEED);

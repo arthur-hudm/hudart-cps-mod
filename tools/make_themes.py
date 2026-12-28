@@ -2,89 +2,32 @@
 
 Each sheet holds three layers side by side: fill (tinted with the key colour),
 art (drawn as is) and light (tinted with the lighting colour). One HUD unit is 4 px.
+The folder themes has the smooth HD sheets, the folder pixel the 2D ones, where one drawn pixel takes 2 x 2 px.
 """
 import math
 import os
 import random
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image
 
-SS = 4  # supersampling
-LAYER = 320
+import frames
+import pets
+import scenes
+from pen import Pen, PixelPen, WHITE, sparkle, spin
+
+LAYER = 336
+MARGIN = 8  # room around every key for the pixels that stick out
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..',
                    'src', 'main', 'resources', 'assets', 'hudartcps', 'textures', 'themes')
-# name: (u, v, width, height), the same cells as in Key.java
+# name: (u, v, width, height), the same cells as in Key.java; the margin is not included in the size
 CELLS = {
-    'W': (0, 0, 76, 76), 'A': (80, 0, 76, 76), 'S': (160, 0, 76, 76), 'D': (240, 0, 76, 76),
-    'LMB': (0, 80, 116, 76), 'RMB': (120, 80, 116, 76), 'SPACE': (0, 160, 236, 44),
-    'FPS': (0, 208, 236, 56), 'CPS': (0, 268, 236, 56),
+    'W': (0, 0, 76, 76), 'A': (92, 0, 76, 76), 'S': (184, 0, 76, 76), 'D': (0, 388, 76, 76),
+    'LMB': (0, 92, 116, 76), 'RMB': (132, 92, 116, 76), 'SPACE': (0, 184, 236, 44),
+    'FPS': (0, 244, 236, 56), 'CPS': (0, 316, 236, 56),
 }
+# sides that face free space, there a pixel may stick out further than between two keys
+OUTER = {'W': 'tlr', 'A': 'tl', 'S': '', 'D': 'r', 'LMB': 'l', 'RMB': 'r', 'SPACE': 'lbr', 'FPS': 'tb', 'CPS': 'tb'}
+CLEAN = ('professional',)
 
-
-class Pen:
-    """Pillow drawing in cell pixels on a supersampled canvas."""
-
-    def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.img = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
-
-    def _paint(self, draw):
-        layer = Image.new('RGBA', self.img.size, (0, 0, 0, 0))
-        draw(ImageDraw.Draw(layer))
-        self.img.alpha_composite(layer)
-
-    def poly(self, points, color):
-        self._paint(lambda d: d.polygon([(x * SS, y * SS) for x, y in points], fill=color))
-
-    def oval(self, x, y, rx, ry, color):
-        self._paint(lambda d: d.ellipse([(x - rx) * SS, (y - ry) * SS, (x + rx) * SS, (y + ry) * SS], fill=color))
-
-    def dot(self, x, y, r, color):
-        self.oval(x, y, r, r, color)
-
-    def rect(self, x0, y0, x1, y1, color, r=0):
-        self._paint(lambda d: d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS - 1, y1 * SS - 1], r * SS, fill=color))
-
-    def frame(self, inset, color, width, r=0):
-        self._paint(lambda d: d.rounded_rectangle(
-            [inset * SS, inset * SS, (self.w - inset) * SS - 1, (self.h - inset) * SS - 1],
-            r * SS, outline=color, width=round(width * SS)))
-
-    def line(self, points, color, width):
-        self._paint(lambda d: d.line([(x * SS, y * SS) for x, y in points], fill=color,
-                                     width=round(width * SS), joint='curve'))
-
-    def arc(self, x, y, rx, ry, a0, a1, color, width):
-        self._paint(lambda d: d.arc([(x - rx) * SS, (y - ry) * SS, (x + rx) * SS, (y + ry) * SS],
-                                    a0, a1, fill=color, width=round(width * SS)))
-
-    def glow(self, radius, strength):
-        """Adds a blurred copy of everything drawn so far underneath it."""
-        alpha = self.img.getchannel('A').filter(ImageFilter.GaussianBlur(radius * SS)).point(
-            lambda a: min(255, int(a * strength)))
-        under = Image.new('RGBA', self.img.size, (255, 255, 255, 0))
-        under.putalpha(alpha)
-        under.alpha_composite(self.img)
-        self.img = under
-
-    def clip(self, mask):
-        self.img.putalpha(ImageChops.multiply(self.img.getchannel('A'), mask))
-
-    def done(self):
-        return self.img.resize((self.w, self.h), Image.LANCZOS)
-
-
-WHITE = (255, 255, 255, 255)
-
-
-def spin(x, y, points, angle, scale=1.0):
-    c, s = math.cos(angle) * scale, math.sin(angle) * scale
-    return [(x + px * c - py * s, y + px * s + py * c) for px, py in points]
-
-
-def sparkle(p, x, y, r, color):
-    k = r * 0.2
-    p.poly([(x, y - r), (x + k, y - k), (x + r, y), (x + k, y + k),
-            (x, y + r), (x - k, y + k), (x - r, y), (x - k, y - k)], color)
 
 
 # ---------------------------------------------------------------- anime
@@ -313,52 +256,6 @@ def new_year(name, fill, art, light, rng):
     light.glow(3.5, 1.0)
 
 
-# ------------------------------------------------------------ minecraft
-SWORD = ['.........bb', '........bcb', '.......bcb.', '......bcb..', '.d...bcb...', '.dd.bcb....',
-         '..ddcb.....', '...dd......', '..h.dd.....', '.h...d.....', 'h..........']
-GEM = ['..bbbbb..', '.bcwccab.', 'bcwccaaab', 'bccccaaab', '.bcccaab.', '..bccab..', '...bcb...', '....b....']
-PICK = ['..bbbbb....', '.bcccccbh..', '..bbbbccb..', '......hccb.', '.....h.bcb.', '....h..bcb.', '...h...bcb.',
-        '..h.....b..', '.h.........', 'h..........']
-PIXELS = {'b': (24, 92, 100, 255), 'c': (92, 224, 214, 255), 'w': (232, 255, 252, 255), 'a': (46, 170, 166, 255),
-          'd': (60, 44, 30, 255), 'h': (138, 98, 56, 255)}
-
-
-def sprite(p, rows, x, y):
-    for j, row in enumerate(rows):
-        for i, char in enumerate(row):
-            if char != '.':
-                p.rect(x + i * 4, y + j * 4, x + i * 4 + 4, y + j * 4 + 4, PIXELS[char])
-
-
-def minecraft(name, fill, art, light, rng):
-    w, h = fill.w, fill.h
-    fill.rect(0, 0, w, h, WHITE)
-    for y in range(0, h, 4):
-        for x in range(0, w, 4):
-            roll = rng.random()
-            if roll < .22:
-                art.rect(x, y, x + 4, y + 4, (0, 0, 0, 60))
-            elif roll < .36:
-                art.rect(x, y, x + 4, y + 4, (255, 226, 180, 34))
-    for x in range(0, w, 4):
-        depth = rng.choice((2, 2, 3, 4) if h > 60 else (1, 2, 2, 3))
-        for j in range(depth):
-            green = rng.choice(((94, 157, 52), (110, 178, 62), (78, 136, 44)))
-            art.rect(x, j * 4, x + 4, j * 4 + 4, green + (255,))
-    if name == 'FPS':
-        sprite(art, SWORD, 8, 8)
-    elif name == 'CPS':
-        sprite(art, PICK, 8, 12)
-    elif name == 'SPACE':
-        sprite(art, GEM[:], 8, 8)
-        sprite(art, GEM[:], 192, 8)
-    for inset, color in ((0, WHITE),):
-        light.rect(0, h - 4, w, h, color)
-        light.rect(0, 0, 4, h, color)
-        light.rect(w - 4, 0, w, h, color)
-        light.rect(0, 0, w, 4, (255, 255, 255, 150))
-
-
 # ------------------------------------------------------------ star wars
 def saber(p, light, x0, y, x1, blade):
     """Energy sword lying from x0 to x1. The blade is tinted by the lighting when blade is None."""
@@ -413,12 +310,69 @@ def star_wars(name, fill, art, light, rng):
     elif name == 'RMB':
         saber(art, light, w - 14, h - 11, 14, (255, 50, 50))
     elif name == 'SPACE':
-        saber(art, light, 14, 32, w - 14, None)
+        saber(art, light, 14, 32, w - 14, (70, 220, 90) if art.ss < 1 else None)
     else:
         sparkle(art, w - 13, 14, 6, (190, 220, 255, 240))
     inner = [(cut + .5, 1), (w - 1, 1), (w - 1, h - cut - .5), (w - cut - .5, h - 1), (1, h - 1), (1, cut + .5)]
     light.line(inner + inner[:2], WHITE, 2)
     light.glow(4, .9)
+
+
+def smooth(path):
+    with open(path + '.mcmeta', 'w', newline='\n') as meta:
+        meta.write('{"texture": {"blur": true, "clamp": true}}\n')
+
+
+def shift_edge(layers, side, start, length, depth, w, h):
+    """Moves a piece of the edge out (or in when depth is negative) together with its border."""
+    band = 12
+    dx, dy = {'t': (0, -1), 'b': (0, 1), 'l': (-1, 0), 'r': (1, 0)}[side]
+    near = {'t': MARGIN, 'b': MARGIN + h - band, 'l': MARGIN, 'r': MARGIN + w - band}[side]
+    box = (start, near, start + length, near + band) if side in 'tb' else (near, start, near + band, start + length)
+    half = band // 2
+    edge = {'t': (0, 0, length, half), 'b': (0, half, length, band),
+            'l': (0, 0, half, length), 'r': (half, 0, band, length)}[side]
+    for layer in layers:
+        piece = layer.crop(box)
+        if depth > 0:
+            layer.paste(piece, (box[0] + dx * depth, box[1] + dy * depth))
+            continue
+        border = piece.crop(edge)
+        layer.paste((255, 255, 255, 0), (box[0] + edge[0], box[1] + edge[1], box[0] + edge[2], box[1] + edge[3]))
+        layer.paste(border, (box[0] + edge[0] + dx * depth, box[1] + edge[1] + dy * depth))
+
+
+def roughen(layers, key, w, h, rng):
+    """Breaks the straight outline: steps, notches and a few loose pixels."""
+    outer = OUTER[key]
+    for side in 'tblr':
+        along = w if side in 'tb' else h
+        free = side in outer
+        count = max(1, round(along / (34 if free else 52) + rng.uniform(-.6, .6)))
+        for i in range(count):  # one piece per section keeps them apart
+            length = rng.choice((4, 6, 8, 10, 14))
+            low = 12 + (along - 24) * i / count
+            high = 12 + (along - 24) * (i + 1) / count - length
+            if high <= low:
+                continue
+            start = int(rng.uniform(low, high)) // 2 * 2 + MARGIN
+            if rng.random() < .3:
+                shift_edge(layers, side, start, length, -rng.choice((2, 2, 4)), w, h)
+                continue
+            depth = rng.choice((2, 4, 4)) if free else 2
+            shift_edge(layers, side, start, length, depth, w, h)
+            if free and length >= 8 and rng.random() < .6:  # second, narrower step
+                shift_edge(layers, side, start + 2 * rng.choice((0, 1, 2)), length - 4, depth + 2, w, h)
+    for side in outer:  # loose pixels flying off
+        along = w if side in 'tb' else h
+        for _ in range(rng.choice((0, 1, 1, 2)) + (along > 200)):
+            size = rng.choice((2, 2, 4))
+            offset = MARGIN + rng.randrange(8, along - 12, 2)
+            gap = 2 if size == 4 else rng.choice((2, 4))
+            x, y = {'t': (offset, MARGIN - gap - size), 'b': (offset, MARGIN + h + gap),
+                    'l': (MARGIN - gap - size, offset), 'r': (MARGIN + w + gap, offset)}[side]
+            for layer in (layers[0], layers[2]):
+                layer.paste((255, 255, 255, 210), (x, y, x + size, y + size))
 
 
 def build(name, paint):
@@ -430,21 +384,47 @@ def build(name, paint):
         mask = fill.img.getchannel('A')
         art.clip(mask)
         light.clip(mask)
+        layers = []
         for index, pen in enumerate((fill, art, light)):
             image = pen.done()
             if index != 1:  # tinted layers stay pure white, only the alpha matters
                 white = Image.new('RGBA', image.size, (255, 255, 255, 0))
                 white.putalpha(image.getchannel('A'))
                 image = white
-            sheet.paste(image, (u + index * LAYER, v))
+            framed = Image.new('RGBA', (w + 2 * MARGIN, h + 2 * MARGIN), (255, 255, 255, 0))
+            framed.paste(image, (MARGIN, MARGIN))
+            layers.append(framed)
+        if name not in CLEAN:
+            roughen(layers, key, w, h, random.Random(key + name))
+        for index, layer in enumerate(layers):
+            sheet.paste(layer, (u + index * LAYER, v))
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + '.png')
     sheet.save(path, optimize=True)
-    if name != 'minecraft':
-        with open(path + '.mcmeta', 'w') as meta:
-            meta.write('{"texture": {"blur": true, "clamp": true}}\n')
+    smooth(path)
+
+
+def build_framed(name, paint):
+    sheet = Image.new('RGBA', (1024, 512), (0, 0, 0, 0))
+    for key, (u, v, w, h) in CELLS.items():
+        fill, art, light = PixelPen(w, h), PixelPen(w, h), PixelPen(w, h)
+        paint(key, fill, art, light, random.Random(name + key))
+        for index, layer in enumerate(frames.layers(name, key, art.done())):
+            sheet.paste(layer.resize((layer.width * 2, layer.height * 2), Image.NEAREST), (u + index * LAYER, v))
+    folder = os.path.join(OUT, '..', 'pixel')
+    os.makedirs(folder, exist_ok=True)
+    sheet.save(os.path.join(folder, name + '.png'), optimize=True)
 
 
 if __name__ == '__main__':
-    for theme in (anime, halloween, new_year, minecraft, star_wars):
+    for theme in (anime, halloween, new_year, star_wars):
         build(theme.__name__, theme)
+        build_framed(theme.__name__, theme)
+    for scene in scenes.FRAMED:
+        build(scene.__name__, scenes.painter(scene))
+        build_framed(scene.__name__, scenes.painter(scene))
+    build('professional', scenes.painter(scenes.professional))
+    folder = os.path.join(OUT, '..', 'pets')
+    os.makedirs(folder, exist_ok=True)
+    for name in pets.PETS:
+        pets.sheet(name).save(os.path.join(folder, name + '.png'), optimize=True)
