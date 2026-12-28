@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "hudartcps",
+    "name": "HudArt CPS",
+    "description": "Keystrokes, CPS and FPS HUD with themes and custom or RGB lighting.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/arthur-hudm/hudart-cps-mod",
+    "authorList": ["arthur-hudm"]
+  }
+]
